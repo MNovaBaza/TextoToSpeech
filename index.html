@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Local Chinese TTS</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 20px; background: #f8f9fa; }
+    .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    textarea, select, input, button { width: 100%; margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    .row { display: flex; gap: 10px; }
+    button { background: #1a73e8; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 16px; }
+    button:disabled { background: #9aa0a6; }
+    audio { width: 100%; margin-top: 16px; }
+    a.dl { display: inline-block; margin-top: 10px; color: #1a73e8; text-decoration: none; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>本地中文语音合成 (Local Chinese TTS)</h2>
+    <textarea id="text" rows="5" placeholder="输入中文文本... (例如：虽然准备HSK5级考试很有挑战性，但每天坚持练习一定会进步。)"></textarea>
+    
+    <div class="row">
+      <select id="speaker">
+        <option value="Vivian">Vivian (女声 - 自然明亮)</option>
+        <option value="Serena">Serena (女声 - 温柔清晰)</option>
+        <option value="Uncle_Fu">Uncle Fu (男声 - 沉稳磁性)</option>
+        <option value="Dylan">Dylan (男声 - 北京口音)</option>
+        <option value="Eric">Eric (男声 - 四川口音)</option>
+      </select>
+      <select id="format">
+        <option value="mp3">MP3 格式</option>
+        <option value="wav">WAV 无损格式</option>
+      </select>
+    </div>
+
+    <input id="instruct" type="text" placeholder="语气/语速指令 (可选，例如：语速稍慢，发音清晰)" />
+    <button id="btn" onclick="generate()">生成语音 (Generate)</button>
+
+    <audio id="player" controls hidden></audio>
+    <a id="download" class="dl" hidden>下载音频文件</a>
+  </div>
+
+  <script>
+    async function generate() {
+      const btn = document.getElementById("btn");
+      const text = document.getElementById("text").value;
+      const speaker = document.getElementById("speaker").value;
+      const format = document.getElementById("format").value;
+      const instruct = document.getElementById("instruct").value;
+
+      btn.disabled = true;
+      btn.textContent = "正在生成...";
+
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, speaker, instruct, format })
+        });
+        if (!res.ok) throw new Error(await res.text());
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const player = document.getElementById("player");
+        const dl = document.getElementById("download");
+
+        player.src = url;
+        player.hidden = false;
+        player.play();
+
+        dl.href = url;
+        dl.download = `chinese_tts.${format}`;
+        dl.textContent = `下载 ${format.toUpperCase()} 文件`;
+        dl.hidden = false;
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "生成语音 (Generate)";
+      }
+    }
+  </script>
+</body>
+</html>
