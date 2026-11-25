@@ -1,0 +1,100 @@
+{
+  "default_model": "sherpa-matcha-zh",
+  "default_format": "wav",
+  "models": [
+    {
+      "id": "sherpa-matcha-zh",
+      "label_en": "Sherpa Matcha-TTS Chinese (Fast + Smooth Flow)",
+      "label_zh": "Sherpa Matcha-TTS 中文版 (极速 + 自然韵律)",
+      "label_es": "Sherpa Matcha-TTS Chino (Rápido y fluido)",
+      "default_voice": "0",
+      "voices": [
+        {
+          "id": "0",
+          "label_en": "Matcha Female 0 (Baker Studio)",
+          "label_zh": "Matcha 女声 0 (Baker 播音音色)",
+          "label_es": "Matcha Femenina 0 (Estudio Baker)"
+        }
+      ]
+    },
+    {
+      "id": "sherpa-vits-zh",
+      "label_en": "Sherpa VITS Chinese (Ultra-Fast Multi-Speaker)",
+      "label_zh": "Sherpa VITS 中文版 (毫秒级多音色)",
+      "label_es": "Sherpa VITS Chino (Ultra rápido multi-voz)",
+      "default_voice": "0",
+      "voices": [
+        { "id": "0", "label_en": "Speaker 0 (Default)", "label_zh": "发音人 0 (默认)", "label_es": "Voz 0 (Por defecto)" },
+        { "id": "1", "label_en": "Speaker 1", "label_zh": "发音人 1", "label_es": "Voz 1" },
+        { "id": "2", "label_en": "Speaker 2", "label_zh": "发音人 2", "label_es": "Voz 2" },
+        { "id": "3", "label_en": "Speaker 3", "label_zh": "发音人 3", "label_es": "Voz 3" },
+        { "id": "4", "label_en": "Speaker 4", "label_zh": "发音人 4", "label_es": "Voz 4" }
+      ]
+    },
+    {
+      "id": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+      "label_en": "Qwen3-TTS 0.6B (GPU - Expressive Light)",
+      "label_zh": "Qwen3-TTS 0.6B (显卡 - 轻量情感)",
+      "label_es": "Qwen3-TTS 0.6B (GPU - Expresivo ligero)",
+      "default_voice": "Vivian",
+      "voices": [
+        { "id": "Vivian", "label_en": "Vivian (Female - Bright & Natural)", "label_zh": "Vivian (女声 - 自然明亮)", "label_es": "Vivian (Femenina - Natural y clara)" },
+        { "id": "Serena", "label_en": "Serena (Female - Warm & Gentle)", "label_zh": "Serena (女声 - 温柔清晰)", "label_es": "Serena (Femenina - Suave y cálida)" },
+        { "id": "Uncle_Fu", "label_en": "Uncle Fu (Male - Deep & Steady)", "label_zh": "Uncle Fu (男声 - 沉稳磁性)", "label_es": "Uncle Fu (Masculina - Grave y serena)" },
+        { "id": "Dylan", "label_en": "Dylan (Male - Beijing Accent)", "label_zh": "Dylan (男声 - 北京口音)", "label_es": "Dylan (Masculina - Acento de Pekín)" },
+        { "id": "Eric", "label_en": "Eric (Male - Sichuan Accent)", "label_zh": "Eric (男声 - 四川口音)", "label_es": "Eric (Masculina - Acento de Sichuan)" }
+      ]
+    },
+    {
+      "id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "label_en": "Qwen3-TTS 1.7B (GPU - Best Quality & Nuance)",
+      "label_zh": "Qwen3-TTS 1.7B (显卡 - 最高音质与表现力)",
+      "label_es": "Qwen3-TTS 1.7B (GPU - Mejor calidad y matices)",
+      "default_voice": "Vivian",
+      "voices": [
+        { "id": "Vivian", "label_en": "Vivian (Female - Bright & Natural)", "label_zh": "Vivian (女声 - 自然明亮)", "label_es": "Vivian (Femenina - Natural y clara)" },
+        { "id": "Serena", "label_en": "Serena (Female - Warm & Gentle)", "label_zh": "Serena (女声 - 温柔清晰)", "label_es": "Serena (Femenina - Suave y cálida)" },
+        { "id": "Uncle_Fu", "label_en": "Uncle Fu (Male - Deep & Steady)", "label_zh": "Uncle Fu (男声 - 沉稳磁性)", "label_es": "Uncle Fu (Masculina - Grave y serena)" },
+        { "id": "Dylan", "label_en": "Dylan (Male - Beijing Accent)", "label_zh": "Dylan (男声 - 北京口音)", "label_es": "Dylan (Masculina - Acento de Pekín)" },
+        { "id": "Eric", "label_en": "Eric (Male - Sichuan Accent)", "label_zh": "Eric (男声 - 四川口音)", "label_es": "Eric (Masculina - Acento de Sichuan)" }
+      ]
+    }
+  ],
+  "instruction_presets": [
+    {
+      "id": "none",
+      "label_en": "Default (Natural Conversational Pace)",
+      "label_zh": "默认（自然对话语速）",
+      "label_es": "Por defecto (Ritmo natural)",
+      "prompt": ""
+    },
+    {
+      "id": "hsk_slow",
+      "label_en": "HSK Listening Practice (Slow & Clear)",
+      "label_zh": "HSK 听力练习（语速稍慢，发音清晰）",
+      "label_es": "Práctica HSK (Lento y claro)",
+      "prompt": "Speak slowly and clearly, pausing slightly between phrases"
+    },
+    {
+      "id": "casual_chat",
+      "label_en": "Casual & Friendly Conversation",
+      "label_zh": "日常轻松聊天",
+      "label_es": "Conversación casual y amigable",
+      "prompt": "Casual, relaxed, and friendly tone at a normal pace"
+    },
+    {
+      "id": "calm_teacher",
+      "label_en": "Patient Tutor (Warm & Measured)",
+      "label_zh": "耐心老师（温和清晰）",
+      "label_es": "Tutor paciente (Cálido y pausado)",
+      "prompt": "Calm, warm, and encouraging teacher tone with clear articulation"
+    },
+    {
+      "id": "expressive",
+      "label_en": "Expressive & Enthusiastic",
+      "label_zh": "热情有感染力",
+      "label_es": "Expresivo y entusiasta",
+      "prompt": "Very happy, lively, and expressive"
+    }
+  ]
+}

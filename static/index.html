@@ -1,64 +1,280 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <title>Local Chinese TTS</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 20px; background: #f8f9fa; }
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f8f9fa; color: #202124; }
     .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    textarea, select, input, button { width: 100%; margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
-    .row { display: flex; gap: 10px; }
-    button { background: #1a73e8; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 16px; }
-    button:disabled { background: #9aa0a6; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header h2 { margin: 0; font-size: 20px; }
+    .lang-select { width: auto; margin: 0; padding: 6px 10px; font-size: 14px; }
+    label { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; color: #5f6368; }
+    textarea, select, input[type="text"], button { width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    input[type="range"] { width: 100%; margin-top: 8px; }
+    .row { display: flex; gap: 12px; }
+    .col { flex: 1; }
+    button { background: #1a73e8; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 18px; }
+    button:disabled { background: #9aa0a6; cursor: not-allowed; }
+    
+    .progress-wrap { margin-top: 16px; display: none; }
+    .progress-label { font-size: 13px; font-weight: 600; color: #1a73e8; margin-bottom: 6px; }
+    .progress-track { width: 100%; height: 8px; background: #e8eaed; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 10%; background: #1a73e8; border-radius: 99px; transition: width 0.3s ease; }
+
     audio { width: 100%; margin-top: 16px; }
     a.dl { display: inline-block; margin-top: 10px; color: #1a73e8; text-decoration: none; font-weight: 500; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>本地中文语音合成 (Local Chinese TTS)</h2>
-    <textarea id="text" rows="5" placeholder="输入中文文本... (例如：虽然准备HSK5级考试很有挑战性，但每天坚持练习一定会进步。)"></textarea>
-    
-    <div class="row">
-      <select id="speaker">
-        <option value="Vivian">Vivian (女声 - 自然明亮)</option>
-        <option value="Serena">Serena (女声 - 温柔清晰)</option>
-        <option value="Uncle_Fu">Uncle Fu (男声 - 沉稳磁性)</option>
-        <option value="Dylan">Dylan (男声 - 北京口音)</option>
-        <option value="Eric">Eric (男声 - 四川口音)</option>
-      </select>
-      <select id="format">
-        <option value="mp3">MP3 格式</option>
-        <option value="wav">WAV 无损格式</option>
+    <div class="header">
+      <h2 id="ui-title">Local Chinese TTS</h2>
+      <select id="ui-lang" class="lang-select" onchange="changeLang(this.value)">
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+        <option value="es">Español</option>
       </select>
     </div>
 
-    <input id="instruct" type="text" placeholder="语气/语速指令 (可选，例如：语速稍慢，发音清晰)" />
-    <button id="btn" onclick="generate()">生成语音 (Generate)</button>
+    <label id="lbl-text" for="text">Chinese Text</label>
+    <textarea id="text" rows="5"></textarea>
+
+    <label id="lbl-model" for="model">Model</label>
+    <select id="model" onchange="onModelChange()"></select>
+    
+    <div class="row">
+      <div class="col">
+        <label id="lbl-speaker" for="speaker">Voice</label>
+        <select id="speaker"></select>
+      </div>
+      <div class="col">
+        <label id="lbl-format" for="format">Audio Format</label>
+        <select id="format">
+          <option value="wav">WAV (Lossless)</option>
+          <option value="mp3">MP3 (Requires FFmpeg)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Shown for Kokoro & Sherpa-ONNX -->
+    <div id="onnx-controls">
+      <label id="lbl-speed" for="speed">Speaking Speed: <span id="speed-val">1.0x</span></label>
+      <input id="speed" type="range" min="0.6" max="1.5" step="0.05" value="1.0" oninput="document.getElementById('speed-val').textContent = parseFloat(this.value).toFixed(2) + 'x'" />
+    </div>
+
+    <!-- Shown for Qwen3-TTS -->
+    <div id="qwen-controls" style="display: none;">
+      <label id="lbl-preset" for="preset">Delivery Preset</label>
+      <select id="preset" onchange="applyPreset()"></select>
+
+      <label id="lbl-instruct" for="instruct">Style / Speed Instruction</label>
+      <input id="instruct" type="text" />
+    </div>
+
+    <button id="btn" onclick="generate()"></button>
+
+    <div id="progress-wrap" class="progress-wrap">
+      <div id="progress-label" class="progress-label"></div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
 
     <audio id="player" controls hidden></audio>
-    <a id="download" class="dl" hidden>下载音频文件</a>
+    <a id="download" class="dl" hidden></a>
   </div>
 
   <script>
+    const i18n = {
+      en: {
+        title: "Local Chinese TTS",
+        lblText: "Chinese Text",
+        placeholderText: "Enter Mandarin text... (e.g., 虽然准备HSK5级考试很有挑战性，但每天坚持练习一定会进步。)",
+        lblModel: "Engine / Model",
+        lblSpeaker: "Voice",
+        lblFormat: "Audio Format",
+        lblSpeed: "Speaking Speed: ",
+        lblPreset: "Delivery Preset",
+        lblInstruct: "Style / Speed Instruction (Editable)",
+        placeholderInstruct: "e.g., Speak slowly and clearly",
+        btnGenerate: "Generate Audio",
+        btnGenerating: "Working...",
+        statusLoading: "Loading model...",
+        statusGenerating: "Synthesizing Mandarin audio...",
+        download: (fmt) => `Download ${fmt.toUpperCase()} file`
+      },
+      zh: {
+        title: "本地中文语音合成",
+        lblText: "中文文本",
+        placeholderText: "输入中文文本... (例如：虽然准备HSK5级考试很有挑战性，但每天坚持练习一定会进步。)",
+        lblModel: "选择引擎 / 模型",
+        lblSpeaker: "选择音色",
+        lblFormat: "音频格式",
+        lblSpeed: "语速调节：",
+        lblPreset: "语气/语速预设",
+        lblInstruct: "自定义语气指令（可手动修改）",
+        placeholderInstruct: "例如：语速稍慢，发音清晰",
+        btnGenerate: "生成语音",
+        btnGenerating: "处理中...",
+        statusLoading: "正在加载模型...",
+        statusGenerating: "正在合成中文语音...",
+        download: (fmt) => `下载 ${fmt.toUpperCase()} 文件`
+      },
+      es: {
+        title: "Síntesis de Voz en Chino (Local)",
+        lblText: "Texto en chino",
+        placeholderText: "Escribe texto en mandarín... (ej. 虽然准备HSK5级考试很有挑战性，但每天坚持练习一定会进步。)",
+        lblModel: "Motor / Modelo",
+        lblSpeaker: "Voz",
+        lblFormat: "Formato de audio",
+        lblSpeed: "Velocidad de habla: ",
+        lblPreset: "Estilo predefinido",
+        lblInstruct: "Instrucción de tono / velocidad (Editable)",
+        placeholderInstruct: "ej. Speak slowly and clearly",
+        btnGenerate: "Generar audio",
+        btnGenerating: "Procesando...",
+        statusLoading: "Cargando modelo...",
+        statusGenerating: "Sintetizando audio en chino...",
+        download: (fmt) => `Descargar archivo ${fmt.toUpperCase()}`
+      }
+    };
+
+    let presetsData = null;
+    let currentLang = localStorage.getItem("tts_ui_lang") || "en";
+
+    async function init() {
+      document.getElementById("ui-lang").value = currentLang;
+      const res = await fetch("/api/presets");
+      presetsData = await res.json();
+      document.getElementById("format").value = presetsData.default_format || "wav";
+      renderStaticLabels();
+      renderModels();
+      document.getElementById("model").value = presetsData.default_model;
+      onModelChange();
+      applyPreset();
+    }
+
+    function onModelChange() {
+      const modelId = document.getElementById("model").value;
+      const isQwen = modelId.startsWith("Qwen/");
+      document.getElementById("qwen-controls").style.display = isQwen ? "block" : "none";
+      document.getElementById("onnx-controls").style.display = isQwen ? "none" : "block";
+      renderVoicesForModel(modelId, true);
+    }
+
+    function renderVoicesForModel(modelId, resetToDefault = false) {
+      if (!presetsData) return;
+      const modelObj = presetsData.models.find(m => m.id === modelId);
+      const voices = modelObj ? modelObj.voices : [];
+      const speakerSel = document.getElementById("speaker");
+      const prevVoice = speakerSel.value;
+
+      speakerSel.innerHTML = voices.map(v =>
+        `<option value="${v.id}">${v["label_" + currentLang] || v.label_en}</option>`
+      ).join("");
+
+      if (resetToDefault && modelObj && modelObj.default_voice) {
+        speakerSel.value = modelObj.default_voice;
+      } else if (voices.some(v => v.id === prevVoice)) {
+        speakerSel.value = prevVoice;
+      }
+    }
+
+    function changeLang(lang) {
+      currentLang = lang;
+      localStorage.setItem("tts_ui_lang", lang);
+      const selModel = document.getElementById("model").value;
+      const selPreset = document.getElementById("preset").value;
+
+      renderStaticLabels();
+      renderModels();
+      if (selModel) document.getElementById("model").value = selModel;
+      renderVoicesForModel(document.getElementById("model").value, false);
+      if (selPreset) document.getElementById("preset").value = selPreset;
+    }
+
+    function renderStaticLabels() {
+      const t = i18n[currentLang];
+      document.getElementById("ui-title").textContent = t.title;
+      document.getElementById("lbl-text").textContent = t.lblText;
+      document.getElementById("text").placeholder = t.placeholderText;
+      document.getElementById("lbl-model").textContent = t.lblModel;
+      document.getElementById("lbl-speaker").textContent = t.lblSpeaker;
+      document.getElementById("lbl-format").textContent = t.lblFormat;
+      document.getElementById("lbl-preset").textContent = t.lblPreset;
+      document.getElementById("lbl-instruct").textContent = t.lblInstruct;
+      document.getElementById("instruct").placeholder = t.placeholderInstruct;
+      document.getElementById("btn").textContent = t.btnGenerate;
+
+      const curSpeed = parseFloat(document.getElementById("speed").value).toFixed(2) + "x";
+      document.getElementById("lbl-speed").innerHTML = `${t.lblSpeed}<span id="speed-val">${curSpeed}</span>`;
+
+      if (!presetsData) return;
+      document.getElementById("preset").innerHTML = presetsData.instruction_presets.map(p =>
+        `<option value="${p.id}">${p["label_" + currentLang] || p.label_en}</option>`
+      ).join("");
+    }
+
+    function renderModels() {
+      if (!presetsData) return;
+      document.getElementById("model").innerHTML = presetsData.models.map(m =>
+        `<option value="${m.id}">${m["label_" + currentLang] || m.label_en}</option>`
+      ).join("");
+    }
+
+    function applyPreset() {
+      if (!presetsData) return;
+      const presetId = document.getElementById("preset").value;
+      const found = presetsData.instruction_presets.find(p => p.id === presetId);
+      document.getElementById("instruct").value = found ? found.prompt : "";
+    }
+
     async function generate() {
+      const t = i18n[currentLang];
       const btn = document.getElementById("btn");
       const text = document.getElementById("text").value;
+      const model_id = document.getElementById("model").value;
       const speaker = document.getElementById("speaker").value;
       const format = document.getElementById("format").value;
       const instruct = document.getElementById("instruct").value;
+      const speed = parseFloat(document.getElementById("speed").value);
+
+      const wrap = document.getElementById("progress-wrap");
+      const pLabel = document.getElementById("progress-label");
+      const pFill = document.getElementById("progress-fill");
 
       btn.disabled = true;
-      btn.textContent = "正在生成...";
+      btn.textContent = t.btnGenerating;
+      wrap.style.display = "block";
+      pLabel.textContent = t.statusLoading;
+      pFill.style.width = "20%";
+
+      let fakeProgress = 20;
+      const poller = setInterval(async () => {
+        try {
+          const stRes = await fetch("/api/status");
+          const st = await stRes.json();
+          if (st.status === "loading_model") {
+            pLabel.textContent = t.statusLoading;
+            fakeProgress = Math.min(fakeProgress + 5, 55);
+          } else if (st.status === "generating") {
+            pLabel.textContent = t.statusGenerating;
+            fakeProgress = Math.max(65, Math.min(fakeProgress + 10, 92));
+          }
+          pFill.style.width = `${fakeProgress}%`;
+        } catch (_) {}
+      }, 400);
 
       try {
         const res = await fetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, speaker, instruct, format })
+          body: JSON.stringify({ text, model_id, speaker, instruct, speed, format })
         });
         if (!res.ok) throw new Error(await res.text());
 
+        pFill.style.width = "100%";
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const player = document.getElementById("player");
@@ -70,15 +286,19 @@
 
         dl.href = url;
         dl.download = `chinese_tts.${format}`;
-        dl.textContent = `下载 ${format.toUpperCase()} 文件`;
+        dl.textContent = t.download(format);
         dl.hidden = false;
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
+        clearInterval(poller);
+        setTimeout(() => { wrap.style.display = "none"; }, 400);
         btn.disabled = false;
-        btn.textContent = "生成语音 (Generate)";
+        btn.textContent = t.btnGenerate;
       }
     }
+
+    init();
   </script>
 </body>
 </html>
